@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>goluu 开发指南</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f8fb;
+    --panel: #ffffff;
+    --text: #1f2937;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --primary-soft: #eff6ff;
+    --code-bg: #f1f5f9;
+    --code-text: #0f172a;
+    --warn-bg: #fff7ed;
+    --warn-border: #fdba74;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
+  aside {
+    position: sticky; top: 0; height: 100vh; overflow: auto;
+    background: var(--panel); border-right: 1px solid var(--border); padding: 24px 18px;
+  }
+  aside h1 { font-size: 20px; margin: 0 0 4px; }
+  aside .sub { color: var(--muted); font-size: 12px; margin-bottom: 20px; }
+  nav a {
+    display: block; color: var(--muted); text-decoration: none;
+    padding: 6px 10px; border-radius: 8px; font-size: 14px;
+  }
+  nav a:hover, nav a.active { color: var(--primary); background: var(--primary-soft); }
+  main { max-width: 980px; padding: 36px 44px 80px; }
+  h2 { font-size: 24px; margin: 42px 0 14px; padding-top: 8px; border-top: 1px solid var(--border); }
+  h2:first-child { border-top: 0; margin-top: 0; }
+  h3 { font-size: 17px; margin: 24px 0 8px; }
+  p { margin: 8px 0; }
+  ul { margin: 8px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  code {
+    font-family: "JetBrains Mono", Consolas, monospace; font-size: 13px;
+    background: var(--code-bg); color: var(--code-text); padding: 1px 5px; border-radius: 4px;
+  }
+  pre {
+    background: var(--code-bg); color: var(--code-text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px; overflow: auto; font-size: 13px; line-height: 1.6;
+  }
+  pre code { background: transparent; padding: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f8fafc; }
+  .callout {
+    background: var(--warn-bg); border: 1px solid var(--warn-border);
+    border-radius: 10px; padding: 10px 14px; margin: 12px 0; font-size: 14px;
+  }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .card h4 { margin: 0 0 4px; font-size: 14px; }
+  .card p { margin: 0; color: var(--muted); font-size: 13px; }
+  @media (max-width: 900px) {
+    .layout { display: block; }
+    aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+    main { padding: 24px 18px 60px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <h1>goluu</h1>
+    <div class="sub">开发指南 · Go 1.27+</div>
+    <nav id="toc">
+      <a href="#overview">定位与设计</a>
+      <a href="#quickstart">快速开始</a>
+      <a href="#lifecycle">App 与生命周期</a>
+      <a href="#config">配置</a>
+      <a href="#http">HTTP 层</a>
+      <a href="#errors">错误与解码</a>
+      <a href="#logging">日志</a>
+      <a href="#tracing">追踪</a>
+      <a href="#nats">NATS</a>
+      <a href="#subpackages">Postgres / Redis 子包</a>
+      <a href="#cli">CLI 与平台</a>
+      <a href="#layering">分层规范</a>
+      <a href="#quality">质量保障</a>
+    </nav>
+  </aside>
+  <main>
+    <h2 id="overview">定位与设计</h2>
+    <p><code>goluu</code> 是一个开放的、Agent-first 的 Go 后端基础库。它结合了两类设计优点：</p>
+    <ul>
+      <li><strong>Arbor 风格运行时</strong>：<code>New</code> 无网络副作用，<code>Run(ctx)</code> 连接依赖并启动服务，<code>OnStart</code> / <code>OnClose</code> 提供完整生命周期钩子。</li>
+      <li><strong>实用 HTTP 工程化</strong>：标准库 <code>ServeMux</code>、统一错误体、<code>DecodeJSON</code>、默认中间件、健康检查与下游 trace 透传。</li>
+      <li><strong>精简边界</strong>：HTTP 默认不启动，按需显式启用；NATS 核心可选；PostgreSQL 与 Redis 放在独立子包；核心包不依赖数据库和 Redis。</li>
+      <li><strong>Agent-first 工具链</strong>：<code>goluu init</code> / <code>goluu add</code> / <code>goluu check</code> 与模板让 Agent 有唯一标准骨架和可执行约束。</li>
+    </ul>
+
+    <h2 id="quickstart">快速开始</h2>
+<pre><code># 安装 CLI（仓库内本地开发：go install ./cmd/goluu）
+go install github.com/chenparty/goluu/cmd/goluu@latest
+
+# 1. 初始化平台（生成根 go.mod）
+goluu init -module github.com/you/platform platform
+cd platform
+
+# 2. 添加最小分层 HTTP 应用服务（生成到 apps/user-server）
+goluu add user-server
+
+# 3. 整理依赖并运行
+go mod tidy
+go run ./apps/user-server</code></pre>
+    <p>默认提供 <code>GET /healthz</code>、<code>GET /readyz</code>，模板示例接口为 <code>POST /greet</code>。</p>
+
+    <h2 id="lifecycle">App 与生命周期</h2>
+<pre><code>app, err := goluu.New(
+    goluu.WithConfigPath("configs/app.yaml"),
+    goluu.WithBizConfigFile("configs/biz.yaml", &amp;biz),
+)
+if err != nil { log.Fatal(err) }
+
+app.HandleFunc("GET /ping", func(w http.ResponseWriter, r *http.Request) {
+    goluu.JSON(w, http.StatusOK, map[string]string{"pong": "1"})
+})
+
+if err := app.Run(context.Background()); err != nil { log.Fatal(err) }</code></pre>
+    <table>
+      <tr><th>阶段</th><th>行为</th></tr>
+      <tr><td><code>New(opts...)</code></td><td>加载并严格校验配置、加载业务配置、初始化日志；<strong>不连接网络</strong>、不启动 HTTP。</td></tr>
+      <tr><td><code>OnStart(ctx)</code></td><td><code>Run</code> 连接 NATS 之后、HTTP 启动之前顺序执行；用于订阅、打开 DB/Redis、启动 TCP/gRPC/定时任务。</td></tr>
+      <tr><td><code>OnClose()</code></td><td>关闭阶段按注册逆序（LIFO）执行，带 panic 保护。</td></tr>
+      <tr><td><code>Run(ctx)</code></td><td>连接 NATS → 执行 OnStart → 按需启动 HTTP → 阻塞等待 SIGINT/SIGTERM、ctx 取消或 Shutdown。</td></tr>
+      <tr><td><code>Shutdown(ctx)</code></td><td>触发优雅关闭并等待 Run 返回；未启动时直接返回 nil。</td></tr>
+      <tr><td><code>Ready(ctx)</code></td><td>检查已配置的 NATS 是否连接；<code>/readyz</code> 调用它。</td></tr>
+    </table>
+    <div class="callout"><strong>HTTP 显式启用：</strong>配置文件中出现 <code>http</code> 段或调用 <code>goluu.WithHTTP(addr)</code> 才启动 HTTP；纯 NATS/TCP 服务可以没有 HTTP，<code>WithoutHTTP()</code> 可显式关闭。</div>
+
+    <h2 id="config">配置</h2>
+    <p>框架配置与业务配置分离，均使用<strong>严格 YAML 解码</strong>（未知字段直接报错），支持 <code>{service}</code> 占位符（替换为 <code>app.name</code>）。</p>
+<pre><code>app:
+  name: user-server
+  env: dev
+  shutdown_timeout: 15s
+
+http:
+  addr: ":8080"
+  read_timeout: 10s
+  write_timeout: 15s
+  idle_timeout: 60s
+  request_timeout: 30s
+  max_header_bytes: 1048576
+  max_concurrent_requests: 0
+
+nats: # 可选
+  url: "nats://127.0.0.1:4222"
+  name: ""
+  user: ""
+  password: ""
+  token: ""
+  creds_file: ""
+  max_reconnects: -1
+  reconnect_wait: 2s
+  timeout: 5s
+  handler_timeout: 30s
+  jetstream: false
+
+log:
+  outputs:
+    - type: stdout
+      level: info
+    - type: file
+      file: "logs/{service}.log"
+      level: debug
+    - type: nats
+      subject: "logs.{service}"
+      level: info</code></pre>
+    <ul>
+      <li>零配置默认：<code>service=goluu-app</code>，日志输出到 stdout <code>info</code>，HTTP 与 NATS 均不启用。</li>
+      <li>环境变量覆盖：<code>APP_</code> 前缀，<code>__</code> 表示层级，仅支持标量字段。例如 <code>APP_HTTP__ADDR=:9090</code>、<code>APP_APP__NAME=order-server</code>；未知的 <code>APP_*</code> 变量会被忽略。</li>
+      <li>业务配置：<code>goluu.WithBizConfigFile("configs/biz.yaml", &amp;biz)</code>，由业务定义结构体。</li>
+      <li>其他选项：<code>WithConfig</code>、<code>WithEmbeddedConfig</code>、<code>WithEnvPrefix</code>、<code>WithServiceName</code>、<code>WithLogger</code>、<code>WithMiddleware</code>、<code>WithHTTP</code>、<code>WithoutHTTP</code>。</li>
+    </ul>
+
+    <h2 id="http">HTTP 层</h2>
+    <ul>
+      <li>路由：标准库 <code>*http.ServeMux</code>，支持 Go 1.22+ 方法路由（<code>GET /users/{id}</code>、<code>POST /greet</code>），不引入第三方路由框架。</li>
+      <li>获取 mux：<code>app.HTTP()</code>，或使用 <code>app.Handle</code> / <code>app.HandleFunc</code>。</li>
+      <li>默认中间件顺序：trace → logger → request_id → 访问日志 → recover → timeout → throttle → 自定义中间件 → 404/405 JSON 兜底 → mux。</li>
+      <li>内置 <code>GET /healthz</code>、<code>GET /readyz</code>（启用 HTTP 时自动注册）。</li>
+      <li>404 / 405 自动转换为统一 JSON 错误体；panic 返回 500 JSON 并记录堆栈。</li>
+      <li>非阻塞并发限流：超过 <code>max_concurrent_requests</code> 立即返回 <code>429 TOO_MANY_REQUESTS</code>。</li>
+      <li>下游 HTTP trace：<code>client := goluu.NewHTTPClient(http.DefaultClient)</code> 自动注入 <code>traceparent</code>。</li>
+    </ul>
+
+    <h2 id="errors">错误与解码</h2>
+<pre><code>type AppError struct {
+    Status  int    // HTTP 状态码
+    Code    string // 机器可读错误码
+    Message string // 面向调用方的提示
+    Details any    // 可选字段级详情
+    Err     error  // 仅内部日志，不返回客户端
+}
+
+// 统一错误响应
+type ErrorResponse struct {
+    Code      string `json:"code"`
+    Message   string `json:"message"`
+    Details   any    `json:"details,omitempty"`
+    RequestID string `json:"request_id,omitempty"`
+}</code></pre>
+    <ul>
+      <li>框架构造器：<code>goluu.BadRequest</code>、<code>goluu.NotFound</code>、<code>goluu.Internal</code>。</li>
+      <li>业务错误建议放在 <code>internal/apperrors</code>，错误码使用 <code>UPPER_SNAKE_CASE</code> 并带业务域前缀。</li>
+      <li>统一输出：<code>goluu.ErrorFrom(w, r, err)</code>；5xx 原始错误只进日志；<code>context.DeadlineExceeded</code> 映射为 <code>504 REQUEST_TIMEOUT</code>。</li>
+      <li>请求解码：<code>goluu.DecodeJSON[T](w, r)</code>，默认 1 MiB 上限；超限返回 <code>413 PAYLOAD_TOO_LARGE</code>，非法 JSON/尾部多余内容返回 <code>400 BAD_REQUEST</code>。</li>
+      <li>响应工具：<code>goluu.JSON</code>、<code>goluu.NoContent</code>。</li>
+    </ul>
+
+    <h2 id="logging">日志</h2>
+    <ul>
+      <li>基于 <code>log/slog</code>，每条日志自动附带 <code>service</code>。</li>
+      <li>多路输出：<code>stdout</code>（JSON）、<code>file</code>（JSON，追加写）、<code>nats</code>（JSON 发布到普通 pub/sub 主题，附带 trace 头），每路可配置独立等级。</li>
+      <li>带 ctx 的日志自动附加 <code>trace_id</code> / <code>span_id</code>；<code>nats</code> 输出在未连接或发布失败时静默丢弃，避免递归和拖垮业务。</li>
+      <li>必须使用带 ctx 的方法：<code>app.Logger().InfoContext(ctx, ...)</code>、<code>LogAttrs(ctx, ...)</code>。</li>
+    </ul>
+
+    <h2 id="tracing">追踪</h2>
+    <ul>
+      <li>仅使用 W3C Trace Context：<code>traceparent</code> / <code>tracestate</code>，不引入 OpenTelemetry SDK。</li>
+      <li>入站：<code>TraceMiddleware</code> 自动解析并创建新 span；出站 HTTP：<code>NewHTTPClient</code> 自动注入；NATS：<code>Publish</code> / <code>Request</code> 注入，订阅自动还原并创建新 span。</li>
+      <li>API：<code>ParseTraceparent</code>、<code>StartSpan</code>、<code>ExtractTrace</code>、<code>InjectTrace</code>、<code>TraceFromContext</code>、<code>TraceIDFromContext</code>、<code>SpanIDFromContext</code>、<code>Carrier</code>。</li>
+    </ul>
+
+    <h2 id="nats">NATS</h2>
+    <p>核心内置可选能力：配置 <code>nats</code> 段后，<code>Run</code> 会自动连接并通过 <code>app.NATS()</code> 获取客户端。</p>
+<pre><code>app.OnStart(func(ctx context.Context) error {
+    _, err := app.NATS().Subscribe("orders.created", func(ctx context.Context, data []byte) error {
+        app.Logger().InfoContext(ctx, "received", "bytes", len(data))
+        return nil
+    })
+    return err
+})</code></pre>
+    <ul>
+      <li>方法：<code>Publish</code>、<code>PublishJSON</code>、<code>Request</code>、<code>Subscribe</code>、<code>QueueSubscribe</code>、<code>SubscribeWithReply</code>、<code>JetStream</code>、<code>IsConnected</code>、<code>Drain</code>、<code>Close</code>、<code>Conn</code>。</li>
+      <li>订阅 handler 自动带 trace、<code>handler_timeout</code> 超时与 panic 恢复。</li>
+      <li>未配置 <code>nats</code> 段时不会连接；<code>app.NATS()</code> 返回 nil。</li>
+    </ul>
+
+    <h2 id="subpackages">Postgres / Redis 子包</h2>
+    <p>核心包不 import 数据库或 Redis，按需引入子包即可。</p>
+    <h3>goluu/postgres</h3>
+<pre><code>import "github.com/chenparty/goluu/postgres"
+
+db, err := postgres.Open(ctx, postgres.Config{DSN: "postgres://user:pass@localhost:5432/app"})
+if err != nil { return err }
+
+err = db.Tx().WithinTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+    // sqlc.New(tx) 或直接使用 tx
+    return nil
+})</code></pre>
+    <ul>
+      <li>只提供 pgxpool 连接、<code>Ping</code>、<code>Close</code> 与 <code>TxManager.WithinTx</code>；不包含 goose 与自动迁移。</li>
+      <li>事务回滚使用脱离已取消 ctx 的短超时上下文；<code>TxTimeout &lt;= 0</code> 时回退到 <code>QueryTimeout</code>。</li>
+    </ul>
+    <h3>goluu/redis</h3>
+<pre><code>import "github.com/chenparty/goluu/redis"
+
+rdb, err := redis.Open(ctx, redis.Config{Addr: "127.0.0.1:6379"})</code></pre>
+    <ul>
+      <li>嵌入原生 <code>*go-redis.Client</code>，可直接使用全部 go-redis 方法；<code>Open</code> 会执行 Ping；额外提供 <code>Ready(ctx)</code>。</li>
+    </ul>
+
+    <h2 id="cli">CLI 与平台</h2>
+    <table>
+      <tr><th>命令</th><th>说明</th></tr>
+      <tr><td><code>goluu init [-module &lt;module&gt;] &lt;dir&gt;</code></td><td>初始化平台骨架：根 <code>go.mod</code>、Makefile、README、AGENTS.md、<code>apps/</code>；目录已存在时会提醒并询问是否继续</td></tr>
+      <tr><td><code>goluu add &lt;name&gt;</code></td><td>在平台中新增应用服务，自动规范为 <code>&lt;name&gt;-server</code>，生成到 <code>apps/&lt;name&gt;-server</code>，共享平台根 <code>go.mod</code></td></tr>
+      <tr><td><code>goluu check [dir]</code></td><td>检查 internal 分层、<code>os.Getenv</code>、无 ctx 日志、handler 内联匿名 struct 与 AppError 字面量等约束</td></tr>
+      <tr><td><code>goluu version</code></td><td>显示版本（也支持 <code>-v</code> / <code>--version</code>）；默认按日期生成 <code>vYYYY.MM.DD</code></td></tr>
+    </table>
+<pre><code>platform/
+├── go.mod                      平台唯一 Go module
+├── Makefile                    平台级 build / vet / test / check
+├── AGENTS.md                   平台级 Agent 约定
+└── apps/
+    └── user-server/
+        ├── main.go
+        ├── configs/app.yaml
+        ├── configs/biz.yaml
+        ├── internal/model/greeting.go
+        ├── internal/handler/greeting.go
+        ├── internal/handler/greeting_test.go
+        ├── AGENTS.md
+        ├── Makefile
+        └── README.md</code></pre>
+    <div class="callout">默认模板是最小分层 HTTP 服务；PostgreSQL、Redis、NATS 与纯 NATS/TCP 服务示例见模板 <code>README.md</code>，按需引入。</div>
+
+    <h2 id="layering">分层规范</h2>
+    <table>
+      <tr><th>包</th><th>允许依赖</th></tr>
+      <tr><td><code>main.go</code></td><td>只做装配：加载配置、注册路由、<code>Run</code></td></tr>
+      <tr><td><code>internal/handler</code></td><td>service、model、apperrors、goluu；禁止直接 import store</td></tr>
+      <tr><td><code>internal/service</code></td><td>store、model、apperrors、goluu；禁止 import handler，禁止直接使用 <code>*pgxpool.Pool</code></td></tr>
+      <tr><td><code>internal/store</code></td><td>model、pgx / pgxpool / sqlc；禁止 import handler / service</td></tr>
+      <tr><td><code>internal/model</code></td><td>无内部依赖（叶子包）</td></tr>
+      <tr><td><code>internal/apperrors</code></td><td>goluu（可选，业务错误构造器）</td></tr>
+    </table>
+    <p><code>goluu check</code> 会自动校验这些分层与编码约束，新增可自动判定的规则必须同步加入检查器。</p>
+
+    <h2 id="quality">质量保障</h2>
+<pre><code>go mod tidy
+go build ./...
+go vet ./...
+go test ./...
+go run ./cmd/goluu check</code></pre>
+    <div class="cards">
+      <div class="card"><h4>README.md</h4><p>项目门面：定位、特性、快速开始、平台目录、文档索引。</p></div>
+      <div class="card"><h4>docs/development.html</h4><p>完整开发参考（本页）。</p></div>
+      <div class="card"><h4>AGENTS.md</h4><p>goluu 框架自身维护规则。</p></div>
+      <div class="card"><h4>模板 AGENTS.md</h4><p>业务应用服务编码规范。</p></div>
+      <div class="card"><h4>doc.go</h4><p>Go 包级文档（go doc / pkg.go.dev）。</p></div>
+    </div>
+  </main>
+</div>
+<script>
+  const links = Array.from(document.querySelectorAll('#toc a'));
+  const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  sections.forEach(s => obs.observe(s));
+</script>
+</body>
+</html>

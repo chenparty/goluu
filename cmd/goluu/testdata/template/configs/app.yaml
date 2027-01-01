@@ -1,0 +1,30 @@
+app:
+  name: {{name}}
+  env: dev
+  shutdown_timeout: 15s
+
+# 出现 http 段才会启动 HTTP server；纯 NATS/TCP 服务可以删除此段。
+http:
+  addr: ":8080"
+  read_timeout: 10s
+  write_timeout: 15s
+  idle_timeout: 60s
+  request_timeout: 30s
+
+log:
+  outputs:
+    - type: stdout
+      level: info
+    # 可选：输出到文件（每路可独立配置等级）
+    # - type: file
+    #   file: "logs/{{name}}.log"
+    #   level: debug
+    # 可选：发布到 NATS 普通主题（需要同时配置 nats 段）
+    # - type: nats
+    #   subject: "logs.{{name}}"
+    #   level: info
+
+# 可选：NATS 连接（配置后 Run 时会自动连接）
+# nats:
+#   url: "nats://127.0.0.1:4222"
+#   handler_timeout: 30s
