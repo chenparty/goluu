@@ -58,7 +58,8 @@
 - `store` 禁止 import `handler` / `service`；只允许 model 以及 pgx / pgxpool（或 sqlc 生成代码）
 - `internal/model` 必须是叶子包，不能 import 任何内部包
 - `internal/apperrors` 只依赖 goluu 与标准库
-- 应用之间禁止跨应用 import 对方的 `internal` 包，只通过 HTTP / NATS 通信
+- 跨应用共享的 DTO / 接口契约从平台根 `pkg/contracts/<domain>/` 引入（`<module>/pkg/contracts/<domain>`）；本应用私有 DTO / 领域模型保留在 `internal/model`
+- 禁止 import 其他应用的 `internal` 包；跨应用调用只通过 HTTP / NATS 并使用共享契约
 
 ## 配置规则
 - 禁止在业务代码中使用 `os.Getenv` / `os.LookupEnv`。
@@ -68,7 +69,7 @@
 - 字符串配置支持 `{service}` 占位符（替换为 `app.name`）。
 
 ## 新增接口的标准流程
-1. 在 `internal/model/` 定义具名输入 / 输出 DTO。
+1. 本应用私有 DTO 在 `internal/model/` 定义；跨应用共享契约在平台根 `pkg/contracts/<domain>/` 定义。
 2. 在 `internal/store/` 增加数据访问方法（需要事务时接收 `pgx.Tx` 或使用 `db.Tx().WithinTx`）。
 3. 在 `internal/service/` 增加业务方法并做校验，错误使用 `internal/apperrors/` 构造器或 `goluu.Internal(err)`。
 4. 在 `internal/handler/` 增加 handler，使用 `goluu.DecodeJSON` / `goluu.ErrorFrom` / `goluu.JSON`，并在 `Register` 中注册路由。

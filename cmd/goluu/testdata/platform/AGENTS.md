@@ -8,7 +8,9 @@
 - 新增应用服务必须使用 `goluu add <name>`（生成到 `apps/<name>-server/`），不要手动复制目录；`goluu add` 会自动补齐 `-server` 后缀。
 - 应用服务命名统一以 `-server` 结尾（如 `user-server`、`order-server`）。
 - 应用服务之间只通过 HTTP / NATS 通信；禁止跨应用 import 对方的 `internal` 包。
-- 公共代码放在根目录 `pkg/` 或 `internal/shared/` 等共享位置；共享代码不得 import 任何应用的 `internal` 包，应用也不得 import 其他应用的 `internal` 包。
+- 跨应用共享的 DTO / 接口契约统一放在根目录 `pkg/contracts/<domain>/`（如 `pkg/contracts/device/device.go`），各应用通过 `<module>/pkg/contracts/<domain>` 引入；共享契约只依赖标准库或其他共享契约包，不得 import 任何应用的 `internal`。
+- 应用私有模型放各自 `apps/<name>-server/internal/model/`；不要把应用内部实现细节提升为共享契约。修改共享契约后由 `go build ./...` / `make check` 统一校验所有引用方。
+- 其他公共工具代码可放根目录 `pkg/` 或 `internal/shared/`，同样不得 import 任何应用的 `internal` 包。
 - 依赖统一在平台根目录执行 `go mod tidy` 管理；不要在应用目录执行独立模块初始化。
 - 每个应用内部的编码、配置、日志、数据库与分层规则见 `apps/<name>-server/AGENTS.md`。
 

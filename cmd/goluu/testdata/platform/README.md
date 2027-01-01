@@ -23,6 +23,10 @@ go run ./apps/user-server
     └── <name>-server/        独立 main.go、配置、internal 与进程
 ```
 
+## 共享模型
+
+跨应用共享的 DTO / 接口契约放在根目录 `pkg/contracts/<domain>/`，例如 `pkg/contracts/device/device.go`，各应用通过 `<module>/pkg/contracts/device` 引入；应用私有模型保留在各自 `internal/model/`，禁止跨应用 import `internal`。修改共享契约后由 `go build ./...` / `make check` 统一校验所有引用方。
+
 ## 常用命令
 
 ```bash

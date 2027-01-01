@@ -341,7 +341,7 @@ rdb, err := redis.Open(ctx, redis.Config{Addr: "127.0.0.1:6379"})</code></pre>
       <tr><th>命令</th><th>说明</th></tr>
       <tr><td><code>goluu init [-module &lt;module&gt;] &lt;dir&gt;</code></td><td>初始化平台骨架：根 <code>go.mod</code>、Makefile、README、AGENTS.md、<code>apps/</code>；目录已存在时会提醒并询问是否继续</td></tr>
       <tr><td><code>goluu add &lt;name&gt;</code></td><td>在平台中新增应用服务，自动规范为 <code>&lt;name&gt;-server</code>，生成到 <code>apps/&lt;name&gt;-server</code>，共享平台根 <code>go.mod</code></td></tr>
-      <tr><td><code>goluu check [dir]</code></td><td>检查 internal 分层、<code>os.Getenv</code>、无 ctx 日志、handler 内联匿名 struct 与 AppError 字面量等约束</td></tr>
+      <tr><td><code>goluu check [dir]</code></td><td>检查 internal 分层、跨应用 internal import、<code>os.Getenv</code>、无 ctx 日志、handler 内联匿名 struct 与 AppError 字面量等约束</td></tr>
       <tr><td><code>goluu version</code></td><td>显示版本（也支持 <code>-v</code> / <code>--version</code>）；优先显示 <code>go install</code> 的模块版本（如 <code>v1.0.0</code>），本地构建默认按日期生成 <code>vYYYY.MM.DD</code></td></tr>
     </table>
 <pre><code>platform/
@@ -360,6 +360,7 @@ rdb, err := redis.Open(ctx, redis.Config{Addr: "127.0.0.1:6379"})</code></pre>
         ├── Makefile
         └── README.md</code></pre>
     <div class="callout">默认模板是最小分层 HTTP 服务；PostgreSQL、Redis、NATS 与纯 NATS/TCP 服务示例见模板 <code>README.md</code>，按需引入。</div>
+    <p>跨应用共享的 DTO / 接口契约统一放在平台根目录 <code>pkg/contracts/&lt;domain&gt;/</code>，各应用通过 <code>&lt;module&gt;/pkg/contracts/&lt;domain&gt;</code> 引入；应用私有模型保留在各自 <code>internal/model/</code>，禁止跨应用 import <code>internal</code>。共享契约由单一 module 编译统一校验所有引用方。</p>
 
     <h2 id="layering">分层规范</h2>
     <table>
@@ -370,6 +371,7 @@ rdb, err := redis.Open(ctx, redis.Config{Addr: "127.0.0.1:6379"})</code></pre>
       <tr><td><code>internal/store</code></td><td>model、pgx / pgxpool / sqlc；禁止 import handler / service</td></tr>
       <tr><td><code>internal/model</code></td><td>无内部依赖（叶子包）</td></tr>
       <tr><td><code>internal/apperrors</code></td><td>goluu（可选，业务错误构造器）</td></tr>
+      <tr><td><code>pkg/contracts/&lt;domain&gt;</code></td><td>跨应用共享契约；只依赖标准库或其他共享契约包，禁止 import 任何应用 <code>internal</code></td></tr>
     </table>
     <p><code>goluu check</code> 会自动校验这些分层与编码约束，新增可自动判定的规则必须同步加入检查器。</p>
 

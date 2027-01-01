@@ -55,6 +55,7 @@ platform/
 
 - `goluu add <name>` 自动规范为 `<name>-server`，可在平台根目录或子目录执行
 - 应用目录不创建 `go.mod`；应用之间只通过 HTTP / NATS 通信
+- 跨应用共享 DTO / 接口契约放平台根 `pkg/contracts/<domain>/`；应用私有模型留在各自 `internal/model/`
 - 模板为最小分层 HTTP 服务；PostgreSQL / Redis / sqlc / NATS 示例见模板 README
 
 ## 文档

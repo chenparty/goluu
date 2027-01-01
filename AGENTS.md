@@ -74,7 +74,7 @@
 ### CLI 与模板
 - `goluu init [-module <module>] <dir>`：初始化平台骨架；目标目录已存在时提示 `y/N` 确认；平台根目录使用单一 `go.mod`。
 - `goluu add <name>`：自动补齐 `-server` 后缀，向上查找平台根目录（含 `go.mod` 与 `apps/`），生成到 `apps/<name>-server/`，不创建应用级 `go.mod`。
-- `goluu check [dir]`：检查 `internal` 分层依赖、`os.Getenv`/`os.LookupEnv`、无 ctx 日志（含链式调用）、handler 内联匿名 struct、handler `goluu.AppError` 字面量等可自动判定规则。
+- `goluu check [dir]`：检查 `internal` 分层依赖、跨应用 `internal` import、`os.Getenv`/`os.LookupEnv`、无 ctx 日志（含链式调用）、handler 内联匿名 struct、handler `goluu.AppError` 字面量等可自动判定规则。
 - `goluu version` / `-v` / `--version`：优先显示 `go install` 的模块版本（如 `v1.0.0`），否则使用 git 提交时间或当前 UTC 日期 `vYYYY.MM.DD`。
 - 模板文件以 `.tmpl` 结尾，由 `cmd/goluu/template.go` 的 `renderTemplate` 去掉后缀并替换 `{{module}}` / `{{name}}`；平台模板的 `go.mod.tmpl` 渲染为根 `go.mod`。
 - 修改模板时必须同时检查生成后的应用能否通过 `go mod tidy`、`make check` 并正常运行。

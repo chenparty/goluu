@@ -121,12 +121,18 @@ func checkFile(filename string, kind pkgKind) ([]violation, error) {
 	add := func(node ast.Node, rule, msg string) {
 		vs = append(vs, violation{pos: fset.Position(node.Pos()), rule: rule, message: msg})
 	}
+	currentApp := appNameFromFile(filename)
 
-	// 规则一：分层依赖方向。
+	// 规则一：分层依赖方向与跨应用 internal import。
 	for _, imp := range file.Imports {
 		importPath, err := strconv.Unquote(imp.Path.Value)
 		if err != nil {
 			continue
+		}
+		if strings.Contains(importPath, "/internal/") && currentApp != "" {
+			if targetApp := appNameFromImport(importPath); targetApp != "" && targetApp != currentApp {
+				add(imp, "layer", "禁止跨应用 import 对方的 internal 包，请通过 HTTP/NATS 或 pkg/contracts 共享契约")
+			}
 		}
 		switch kind {
 		case kindHandler:
@@ -198,6 +204,32 @@ func checkFile(filename string, kind pkgKind) ([]violation, error) {
 	})
 
 	return vs, nil
+}
+
+// appNameFromFile 从文件绝对路径中提取 apps/<name> 的应用名；不在 apps 目录下时返回空串。
+func appNameFromFile(filename string) string {
+	abs, err := filepath.Abs(filename)
+	if err != nil {
+		return ""
+	}
+	return appNameFromSlashPath(filepath.ToSlash(abs))
+}
+
+// appNameFromImport 从 import 路径中提取 apps/<name> 的应用名。
+func appNameFromImport(importPath string) string {
+	return appNameFromSlashPath(importPath)
+}
+
+// appNameFromSlashPath 从包含 /apps/<name>/ 的路径中提取应用名。
+func appNameFromSlashPath(path string) string {
+	const marker = "/apps/"
+	idx := strings.Index(path, marker)
+	if idx < 0 {
+		return ""
+	}
+	rest := path[idx+len(marker):]
+	name, _, _ := strings.Cut(rest, "/")
+	return name
 }
 
 // isLoggerValue 判断表达式是否为日志器或其链式调用（如 app.Logger()、app.Logger().With(...)）。
