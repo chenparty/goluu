@@ -263,12 +263,70 @@ db, err := postgres.Open(ctx, postgres.Config{DSN: "postgres://user:pass@localho
 if err != nil { return err }
 
 err = db.Tx().WithinTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
-    // sqlc.New(tx) 或直接使用 tx
+    // sqlcgen.New(tx) 或直接使用 tx
     return nil
 })</code></pre>
     <ul>
       <li>只提供 pgxpool 连接、<code>Ping</code>、<code>Close</code> 与 <code>TxManager.WithinTx</code>；不包含 goose 与自动迁移。</li>
       <li>事务回滚使用脱离已取消 ctx 的短超时上下文；<code>TxTimeout &lt;= 0</code> 时回退到 <code>QueryTimeout</code>。</li>
+    </ul>
+    <h3>goluu/postgres + sqlc（可选）</h3>
+    <p><code>sqlc</code> 是开发期 SQL 代码生成工具，不是 goluu 的运行时依赖；适合固定查询与 CRUD，复杂动态 SQL 仍在 store 层手写并使用 <code>$1</code> 参数化。</p>
+<pre><code># 应用目录结构（可选）
+.
+├── sqlc.yaml
+├── migrations/00001_init.sql
+├── queries/user.sql
+└── internal/store/sqlcgen/     # sqlc 生成，不手改</code></pre>
+<pre><code># sqlc.yaml（sqlc v2 + pgx/v5）
+version: "2"
+sql:
+  - engine: "postgresql"
+    queries: "queries"
+    schema: "migrations"
+    gen:
+      go:
+        package: "sqlcgen"
+        out: "internal/store/sqlcgen"
+        sql_package: "pgx/v5"
+        emit_empty_slices: true</code></pre>
+<pre><code>-- queries/user.sql
+-- name: GetUser :one
+SELECT id, name, email FROM users WHERE id = $1;
+
+-- name: ListUsers :many
+SELECT id, name, email FROM users ORDER BY created_at DESC LIMIT $1;</code></pre>
+<pre><code>import (
+    "context"
+
+    "github.com/chenparty/goluu/postgres"
+    "example.com/platform/apps/user-server/internal/store/sqlcgen"
+)
+
+type UserStore struct {
+    q *sqlcgen.Queries
+}
+
+// NewUserStore 创建使用 sqlc 生成查询的 store。
+func NewUserStore(db *postgres.DB) *UserStore {
+    return &UserStore{q: sqlcgen.New(db.Pool())}
+}
+
+// Get 按 id 查询用户。
+func (s *UserStore) Get(ctx context.Context, id string) (sqlcgen.User, error) {
+    return s.q.GetUser(ctx, id)
+}</code></pre>
+<pre><code>// 事务内复用 sqlc 生成代码
+err := db.Tx().WithinTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+    q := sqlcgen.New(tx)
+    // q.CreateUser(ctx, ...)
+    return nil
+})</code></pre>
+    <ul>
+      <li>在应用目录执行 <code>sqlc generate</code>；修改 SQL/schema 后重新生成，不要手改 <code>internal/store/sqlcgen/</code>。</li>
+      <li><code>sqlc.yaml</code> 的 <code>schema</code> 指向 <code>migrations/</code>，保持迁移 SQL 与数据库结构一致；sqlc 不替代迁移管理。</li>
+      <li>生成目录属于 store 层生成代码，<code>goluu check</code> 允许 store 引用；<code>sqlc</code> 仅作为开发工具，不加入 <code>go.mod</code> 运行时依赖。</li>
+      <li>生成代码提交到仓库或在 CI 生成均可，团队自行约定。</li>
     </ul>
     <h3>goluu/redis</h3>
 <pre><code>import "github.com/chenparty/goluu/redis"
