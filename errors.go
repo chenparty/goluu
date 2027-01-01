@@ -38,11 +38,21 @@ type ErrorResponse struct {
 	RequestID string `json:"request_id,omitempty"`
 }
 
-// Error 实现 error 接口。
-func (e *AppError) Error() string { return e.Message }
+// Error 实现 error 接口；nil 接收者返回固定提示，避免空指针 panic。
+func (e *AppError) Error() string {
+	if e == nil {
+		return "goluu: nil AppError"
+	}
+	return e.Message
+}
 
-// Unwrap 返回内部错误，便于 errors.Is/As 判断。
-func (e *AppError) Unwrap() error { return e.Err }
+// Unwrap 返回内部错误，便于 errors.Is/As 判断；nil 接收者返回 nil。
+func (e *AppError) Unwrap() error {
+	if e == nil {
+		return nil
+	}
+	return e.Err
+}
 
 // BadRequest 构造 400 错误，code 固定为 BAD_REQUEST。
 func BadRequest(msg string) *AppError {
@@ -73,27 +83,44 @@ func writeError(w http.ResponseWriter, r *http.Request, status int, code, messag
 // 5xx 会记录原始 err 日志；context 超时映射为 504 REQUEST_TIMEOUT。
 func ErrorFrom(w http.ResponseWriter, r *http.Request, err error) {
 	logger := loggerFromContext(r.Context())
+	if err == nil {
+		logger.LogAttrs(r.Context(), slog.LevelError, "ErrorFrom called with nil error")
+		writeError(w, r, http.StatusInternalServerError, CodeInternal, "internal error", nil)
+		return
+	}
 	var appErr *AppError
-	if errors.As(err, &appErr) {
-		if appErr.Status == http.StatusInternalServerError && errors.Is(appErr.Err, context.DeadlineExceeded) {
+	if errors.As(err, &appErr) && appErr != nil {
+		status := appErr.Status
+		if status == 0 {
+			status = http.StatusInternalServerError
+		}
+		code := appErr.Code
+		if code == "" {
+			code = CodeInternal
+		}
+		message := appErr.Message
+		if message == "" && status >= http.StatusInternalServerError {
+			message = "internal error"
+		}
+		if status == http.StatusInternalServerError && errors.Is(appErr.Err, context.DeadlineExceeded) {
 			logger.LogAttrs(r.Context(), slog.LevelWarn, "request timeout",
-				slog.String("code", appErr.Code),
+				slog.String("code", code),
 				slog.String("err", appErr.Err.Error()),
 			)
 			writeError(w, r, http.StatusGatewayTimeout, CodeRequestTimeout, "request timeout", nil)
 			return
 		}
-		if appErr.Status >= http.StatusInternalServerError {
+		if status >= http.StatusInternalServerError {
 			attrs := []slog.Attr{
-				slog.Int("status", appErr.Status),
-				slog.String("code", appErr.Code),
+				slog.Int("status", status),
+				slog.String("code", code),
 			}
 			if appErr.Err != nil {
 				attrs = append(attrs, slog.String("err", appErr.Err.Error()))
 			}
 			logger.LogAttrs(r.Context(), slog.LevelError, "request failed", attrs...)
 		}
-		writeError(w, r, appErr.Status, appErr.Code, appErr.Message, appErr.Details)
+		writeError(w, r, status, code, message, appErr.Details)
 		return
 	}
 	if errors.Is(err, context.DeadlineExceeded) {

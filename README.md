@@ -16,7 +16,7 @@
 - **严格配置**：YAML + `APP_` 环境变量覆盖 + 默认值；框架配置与业务配置分离且严格解码；支持 `{service}` 占位符
 - **多路日志**：stdout / file / NATS 多路输出，每路独立等级，自动附带 `service`、`trace_id`、`span_id`
 - **W3C 追踪**：仅使用 `traceparent` / `tracestate`，覆盖 HTTP 入站、NATS 与下游 HTTP
-- **可选能力子包**：`goluu/postgres`（pgxpool + 事务，无迁移）、`goluu/redis`；核心包零依赖
+- **可选能力子包**：`goluu/postgres`（pgxpool + 事务，无迁移）、`goluu/redis`；核心包不依赖数据库与 Redis
 - **Agent-first 工具链**：`goluu init` / `goluu add` 两步初始化平台与应用服务，`goluu check` 自动校验分层与编码约束
 
 ## 快速开始

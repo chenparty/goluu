@@ -8,8 +8,11 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
+
+var appNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 
 //go:embed all:testdata/platform
 var platformTemplateFS embed.FS
@@ -127,6 +130,9 @@ func normalizeAppName(raw string) string {
 	}
 	if !strings.HasSuffix(name, "-server") {
 		name += "-server"
+	}
+	if !appNamePattern.MatchString(name) {
+		return ""
 	}
 	return name
 }

@@ -155,7 +155,7 @@ http:
   read_timeout: 10s
   write_timeout: 15s
   idle_timeout: 60s
-  request_timeout: 30s
+  request_timeout: 10s
   max_header_bytes: 1048576
   max_concurrent_requests: 0
 
@@ -186,7 +186,7 @@ log:
       <li>零配置默认：<code>service=goluu-app</code>，日志输出到 stdout <code>info</code>，HTTP 与 NATS 均不启用。</li>
       <li>环境变量覆盖：<code>APP_</code> 前缀，<code>__</code> 表示层级，仅支持标量字段。例如 <code>APP_HTTP__ADDR=:9090</code>、<code>APP_APP__NAME=order-server</code>；未知的 <code>APP_*</code> 变量会被忽略。</li>
       <li>业务配置：<code>goluu.WithBizConfigFile("configs/biz.yaml", &amp;biz)</code>，由业务定义结构体。</li>
-      <li>其他选项：<code>WithConfig</code>、<code>WithEmbeddedConfig</code>、<code>WithEnvPrefix</code>、<code>WithServiceName</code>、<code>WithLogger</code>、<code>WithMiddleware</code>、<code>WithHTTP</code>、<code>WithoutHTTP</code>。</li>
+      <li>其他选项：<code>WithConfig</code>（跳过 YAML 与环境变量覆盖）、<code>WithEmbeddedConfig</code>、<code>WithEnvPrefix</code>、<code>WithServiceName</code>、<code>WithLogger</code>、<code>WithMiddleware</code>、<code>WithHTTP</code>、<code>WithoutHTTP</code>。</li>
     </ul>
 
     <h2 id="http">HTTP 层</h2>
@@ -284,7 +284,7 @@ rdb, err := redis.Open(ctx, redis.Config{Addr: "127.0.0.1:6379"})</code></pre>
       <tr><td><code>goluu init [-module &lt;module&gt;] &lt;dir&gt;</code></td><td>初始化平台骨架：根 <code>go.mod</code>、Makefile、README、AGENTS.md、<code>apps/</code>；目录已存在时会提醒并询问是否继续</td></tr>
       <tr><td><code>goluu add &lt;name&gt;</code></td><td>在平台中新增应用服务，自动规范为 <code>&lt;name&gt;-server</code>，生成到 <code>apps/&lt;name&gt;-server</code>，共享平台根 <code>go.mod</code></td></tr>
       <tr><td><code>goluu check [dir]</code></td><td>检查 internal 分层、<code>os.Getenv</code>、无 ctx 日志、handler 内联匿名 struct 与 AppError 字面量等约束</td></tr>
-      <tr><td><code>goluu version</code></td><td>显示版本（也支持 <code>-v</code> / <code>--version</code>）；默认按日期生成 <code>vYYYY.MM.DD</code></td></tr>
+      <tr><td><code>goluu version</code></td><td>显示版本（也支持 <code>-v</code> / <code>--version</code>）；优先显示 <code>go install</code> 的模块版本（如 <code>v1.0.0</code>），本地构建默认按日期生成 <code>vYYYY.MM.DD</code></td></tr>
     </table>
 <pre><code>platform/
 ├── go.mod                      平台唯一 Go module

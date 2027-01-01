@@ -159,16 +159,14 @@ func checkFile(filename string, kind pkgKind) ([]violation, error) {
 			if !ok {
 				return true
 			}
-			ident, ok := sel.X.(*ast.Ident)
-			if !ok {
-				return true
+			if ident, ok := sel.X.(*ast.Ident); ok {
+				if ident.Name == "os" && (sel.Sel.Name == "Getenv" || sel.Sel.Name == "LookupEnv") {
+					add(node, "config", "禁止直接读取环境变量，请通过 app.Config() 读取配置")
+				}
 			}
-			if ident.Name == "os" && (sel.Sel.Name == "Getenv" || sel.Sel.Name == "LookupEnv") {
-				add(node, "config", "禁止直接读取环境变量，请通过 app.Config() 读取配置")
-			}
-			if ident.Name == "slog" || ident.Name == "logger" || ident.Name == "log" {
-				switch sel.Sel.Name {
-				case "Info", "Warn", "Error", "Debug":
+			switch sel.Sel.Name {
+			case "Info", "Warn", "Error", "Debug":
+				if isLoggerValue(sel.X) {
 					add(node, "log", "日志调用必须带 ctx（如 InfoContext/LogAttrs）")
 				}
 			}
@@ -200,4 +198,23 @@ func checkFile(filename string, kind pkgKind) ([]violation, error) {
 	})
 
 	return vs, nil
+}
+
+// isLoggerValue 判断表达式是否为日志器或其链式调用（如 app.Logger()、app.Logger().With(...)）。
+func isLoggerValue(expr ast.Expr) bool {
+	switch e := expr.(type) {
+	case *ast.Ident:
+		return e.Name == "logger" || e.Name == "log" || e.Name == "slog"
+	case *ast.CallExpr:
+		sel, ok := e.Fun.(*ast.SelectorExpr)
+		if !ok {
+			return false
+		}
+		if sel.Sel.Name == "Logger" {
+			return true
+		}
+		return isLoggerValue(sel.X)
+	default:
+		return false
+	}
 }

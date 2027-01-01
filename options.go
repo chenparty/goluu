@@ -36,7 +36,7 @@ func WithConfigPath(path string) Option {
 	return func(o *options) { o.configPath = path }
 }
 
-// WithConfig 直接传入配置对象，跳过 YAML 加载（仍会应用默认值与校验）。
+// WithConfig 直接传入配置对象，跳过 YAML 加载与环境变量覆盖（仍会应用默认值与校验）。
 func WithConfig(cfg *Config) Option {
 	return func(o *options) { o.config = cfg }
 }

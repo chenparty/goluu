@@ -2,7 +2,6 @@ package goluu
 
 import (
 	"bytes"
-	"embed"
 	"errors"
 	"fmt"
 	"io"
@@ -440,7 +439,7 @@ func (c *Config) applyDefaults() {
 			h.IdleTimeout = 60 * time.Second
 		}
 		if h.RequestTimeout == 0 {
-			h.RequestTimeout = 30 * time.Second
+			h.RequestTimeout = 10 * time.Second
 		}
 		if h.MaxHeaderBytes == 0 {
 			h.MaxHeaderBytes = 1 << 20
@@ -543,13 +542,4 @@ func (c *Config) validate() error {
 		}
 	}
 	return nil
-}
-
-// loadConfigFromFS 是兼容内部调用的嵌入配置加载辅助（当前由 resolveConfig 直接读取）。
-func loadConfigFromFS(fs embed.FS, path, envPrefix string) (*Config, error) {
-	o := defaultOptions()
-	o.envPrefix = envPrefix
-	o.embedConfigFS = &fs
-	o.embedConfigPath = path
-	return resolveConfig(o)
 }

@@ -103,7 +103,7 @@ func (c *NATSClient) PublishJSON(ctx context.Context, subject string, payload an
 	return c.Publish(ctx, subject, data)
 }
 
-// Request 发出请求并等待应答，自动注入 trace 头。
+// Request 发出请求并等待应答，自动注入 trace 头，并同时遵守 ctx 取消与 timeout。
 func (c *NATSClient) Request(ctx context.Context, subject string, data []byte, timeout time.Duration) ([]byte, error) {
 	if c == nil || c.conn == nil {
 		return nil, errors.New("goluu: NATS is not connected")
@@ -120,7 +120,9 @@ func (c *NATSClient) Request(ctx context.Context, subject string, data []byte, t
 	}
 	msg.Data = data
 	InjectTrace(ctx, msg.Header)
-	resp, err := c.conn.RequestMsg(msg, timeout)
+	reqCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	resp, err := c.conn.RequestMsgWithContext(reqCtx, msg)
 	if err != nil {
 		return nil, fmt.Errorf("goluu: request NATS subject %q: %w", subject, err)
 	}

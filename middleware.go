@@ -145,6 +145,9 @@ func (w *notFoundWriter) Write(p []byte) (int, error) {
 	return w.ResponseWriter.Write(p)
 }
 
+// Unwrap 暴露底层 ResponseWriter，支持 http.ResponseController。
+func (w *notFoundWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
 // jsonErrorFallback 将标准库 ServeMux 默认的 404/405 纯文本响应转换为统一 JSON 错误体。
 func jsonErrorFallback(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

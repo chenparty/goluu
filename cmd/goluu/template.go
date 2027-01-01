@@ -14,7 +14,7 @@ var templateFS embed.FS
 const templateRoot = "testdata/template"
 
 // renderTemplate 将内嵌模板目录渲染到 target，替换 {{module}} 与 {{name}}。
-// 模板文件名以 .tmpl 结尾时去掉该后缀（避免 Go 工具链把模板识别为子模块）。
+// 模板文件名以 .tmpl 结尾时去掉该后缀（生成正常源码/配置文件）。
 func renderTemplate(template fs.FS, root, target, module, name string) error {
 	return fs.WalkDir(template, root, func(p string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {

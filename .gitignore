@@ -1,10 +1,9 @@
 .idea/
 .vscode/
-.github/
 .screenshots/
 .trae-html-share-packages/
+.env
 .DS_Store
 *.exe
 *.test
 *.out
-go.sum

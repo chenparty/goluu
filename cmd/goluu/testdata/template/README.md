@@ -42,7 +42,7 @@ curl -X POST http://localhost:8080/greet -H "Content-Type: application/json" -d 
 ## 配置
 
 - 框架配置由 `goluu.WithConfigPath("configs/app.yaml")` 加载，严格解码未知字段
-- 环境变量覆盖使用 `APP_` 前缀与 `__` 分隔层级，例如 `APP_HTTP__ADDR=:9090`、`APP_LOG__OUTPUTS__0__LEVEL=debug`（仅支持标量字段）
+- 环境变量覆盖使用 `APP_` 前缀与 `__` 分隔层级，例如 `APP_HTTP__ADDR=:9090`、`APP_APP__ENV=prod`、`APP_HTTP__REQUEST_TIMEOUT=10s`（仅支持标量字段）
 - 业务配置由 `goluu.WithBizConfigFile("configs/biz.yaml", &biz)` 独立加载
 - 字符串支持 `{service}` 占位符（替换为 `app.name`）
 
