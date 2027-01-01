@@ -98,7 +98,7 @@
     <h2 id="overview">定位与设计</h2>
     <p><code>goluu</code> 是一个开放的、Agent-first 的 Go 后端基础库。它结合了两类设计优点：</p>
     <ul>
-      <li><strong>Arbor 风格运行时</strong>：<code>New</code> 无网络副作用，<code>Run(ctx)</code> 连接依赖并启动服务，<code>OnStart</code> / <code>OnClose</code> 提供完整生命周期钩子。</li>
+      <li><strong>清晰的应用生命周期</strong>：<code>New</code> 无网络副作用，<code>Run(ctx)</code> 连接依赖并启动服务，<code>OnStart</code> / <code>OnClose</code> 提供完整生命周期钩子。</li>
       <li><strong>实用 HTTP 工程化</strong>：标准库 <code>ServeMux</code>、统一错误体、<code>DecodeJSON</code>、默认中间件、健康检查与下游 trace 透传。</li>
       <li><strong>精简边界</strong>：HTTP 默认不启动，按需显式启用；NATS 核心可选；PostgreSQL 与 Redis 放在独立子包；核心包不依赖数据库和 Redis。</li>
       <li><strong>Agent-first 工具链</strong>：<code>goluu init</code> / <code>goluu add</code> / <code>goluu check</code> 与模板让 Agent 有唯一标准骨架和可执行约束。</li>

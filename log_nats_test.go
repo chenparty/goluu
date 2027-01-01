@@ -27,7 +27,7 @@ func TestNATSLogHandler(t *testing.T) {
 	ref := &logPublisherRef{}
 	ref.SetPublisher(pub)
 
-	h := &natsLogHandler{ref: ref, subject: "logs.demo", level: slog.LevelInfo}
+	h := slog.Handler(&natsLogHandler{ref: ref, subject: "logs.demo", level: slog.LevelInfo})
 	h = h.WithAttrs([]slog.Attr{slog.String("service", "demo")})
 	logger := slog.New(&traceHandler{next: h})
 

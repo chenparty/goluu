@@ -9,7 +9,7 @@
 
 ## 特性
 
-- **Arbor 风格生命周期**：`New(opts...)` 只加载配置与日志，`Run(ctx)` 才连接依赖并启动服务；`OnStart` / `OnClose` 支持任意自定义资源
+- **清晰的应用生命周期**：`New(opts...)` 只加载配置与日志，`Run(ctx)` 才连接依赖并启动服务；`OnStart` / `OnClose` 支持任意自定义资源
 - **HTTP 显式启用**：默认不启动 HTTP；配置 `http` 段或 `WithHTTP(addr)` 才启动，纯 NATS/TCP 服务天然无需 HTTP
 - **标准库路由**：基于 `net/http.ServeMux`，无第三方路由框架；统一 JSON 404/405
 - **统一错误与解码**：`AppError` / `ErrorFrom` / `DecodeJSON[T]` / `JSON`
